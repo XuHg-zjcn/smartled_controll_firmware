@@ -17,7 +17,9 @@
 #######################################################################
 import serial
 import time
+import struct
 import crcmod
+from dev_address import DEVICE_MBADDR
 
 tab_enc = [
   0xaa, 0xa9, 0xa6, 0xa5,
@@ -66,7 +68,7 @@ i = 0
 while True:
     compval = preset_pwm[i%len(preset_pwm)]
     print(compval)
-    cmd = b'\x01\x06\x00\x00' + int.to_bytes(compval, 2, 'big')
+    cmd = struct.pack('>BBHH', DEVICE_MBADDR, 6, 0, compval)
     checksum = crc_calc(cmd)
     cmd_withcrc = cmd + int.to_bytes(checksum, 2, 'little')
     s.write(cmd_withcrc)
