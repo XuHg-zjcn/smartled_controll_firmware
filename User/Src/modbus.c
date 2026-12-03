@@ -5,6 +5,7 @@
 
 #define __weak __attribute__((weak))
 const char SaveParaMagic[8] __attribute__((aligned(4))) = "SavePara";
+const char EntryBootloaderMagic[16] __attribute__((aligned(4))) = "EntryBootloader";
 
 //此处需要重载
 __weak int MB_ReadCoilCB_single(uint16_t addr)
@@ -220,6 +221,11 @@ int MB_ProcessRecv(const uint8_t *pIn, uint16_t size, uint8_t *pOut)
       retval = MB_ERR_ILL_VALUE;
     }else{
       retval = MB_WriteHoldCB(addr, num, pIn+7);
+    }
+    break;
+  case MB_ENTRY_BOOTLOADER:
+    if(memcmp(pIn+2, EntryBootloaderMagic, sizeof(EntryBootloaderMagic)) == 0){
+      GoBootloader();
     }
     break;
   case MB_CUSTOM_COMMAND:
