@@ -41,11 +41,9 @@
 /* Private define ------------------------------------------------------------*/
 /* Private variables ---------------------------------------------------------*/
 const char str_test[] = "from RS485";
-uint8_t buff_tx_encode[64];
-uint8_t buff_rx_decode[32];
-extern uint8_t buff_rx[64];
 extern volatile uint32_t buff_rxlen;
-extern uint8_t resp_buff[MAXSIZE_RESP];
+uint8_t buff2[256];
+extern uint8_t buff_uart_dma[512];
 /* Private user code ---------------------------------------------------------*/
 /* Private macro -------------------------------------------------------------*/
 /* Private function prototypes -----------------------------------------------*/
@@ -81,14 +79,15 @@ int main(void)
       buff_rxlen = 0;
       continue;
     }
-    Manchester_decode(buff_rx+1, buff_rx_decode+1, rxlen/2);
-    buff_rxlen = 0; //接收缓存区的内容不再使用了，可以接收新数据了
-    buff_rx_decode[0] = RS485_ADDR;
-    //TODO: 修复缓冲区溢出问题，此modbus实现的响应ADU长度按标准限制最大为256字节，而resp_buff仅32字节
-    uint32_t resp_len_ = process_cmd(buff_rx_decode, rxlen/2+1);
+    //目前inplace编解码会出错，暂时使用两个缓冲区
+    Manchester_decode(buff_uart_dma+1, buff2+1, rxlen/2);
+    buff2[0] = RS485_ADDR;
+    uint32_t resp_len_ = process_cmd(buff2, rxlen/2+1);
     if(resp_len_ > 0){
-      Manchester_encode(resp_buff, buff_tx_encode, resp_len_);
-      RS485_Send(buff_tx_encode, resp_len_*2);
+      Manchester_encode(buff2, buff_uart_dma, resp_len_);
+      RS485_Send(buff_uart_dma, resp_len_*2);
+    }else{
+      RS485_StartRecv();
     }
   }
 }

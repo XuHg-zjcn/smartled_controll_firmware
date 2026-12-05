@@ -20,8 +20,8 @@
 #define MB_ERR_DEV_FAIL       -4
 #define MB_ERR_BUSY           -5
 
-int MB_ProcessRecv(const uint8_t *pIn, uint16_t size, uint8_t *pOut);
-int MB_ProcessRecvWithCRC(const uint8_t *pIn, uint16_t size, uint8_t *pOut);
+int MB_ProcessRecv(uint8_t *p, uint16_t size);
+int MB_ProcessRecvWithCRC(uint8_t *p, uint16_t size);
 
 #ifdef MB_MASTER_ENABLE
 void MB_Read_Coils       (MB_Handle *handle, uint16_t addr, uint16_t num, uint8_t *data);

@@ -32,3 +32,5 @@ pack += calc.checksum(pack).to_bytes(2, 'little')
 s.write(pack)
 
 print(s.read(256))
+s.write(b'\x00\xff') # 兼容老版本bootloader，防止再次进入主程序
+print(s.read(256))

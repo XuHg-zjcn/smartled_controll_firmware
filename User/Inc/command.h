@@ -20,7 +20,6 @@
 
 #include <stdint.h>
 
-#define MAXSIZE_RESP (32)
 
 uint32_t process_cmd(uint8_t *p, int32_t size);
 

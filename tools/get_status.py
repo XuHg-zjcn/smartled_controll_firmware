@@ -41,12 +41,10 @@ print(client.read_input_registers(address=0x0010, count=2, **addr_dict).register
 print()
 
 print('读取触发记录')
-#测试发现一次性读取16个寄存器会导致后续读取数据发生变化，可能是缓冲区溢出
-#resp = client.read_input_registers(address=0x0020, count=16, **addr_dict)
-#print(resp.registers)
+resp = client.read_input_registers(address=0x0020, count=16, **addr_dict)
+print(resp.registers)
 print('ID, count, last_ms')
 for i in range(4):
-    resp = client.read_input_registers(address=0x0020+i*4, count=4, **addr_dict)
-    count = resp.registers[0] + (resp.registers[1]<<16)
-    last_ms = resp.registers[2] + (resp.registers[3]<<16)
+    count = resp.registers[i*4+0] + (resp.registers[i*4+1]<<16)
+    last_ms = resp.registers[i*4+2] + (resp.registers[i*4+3]<<16)
     print(f'{i}, {count}, {last_ms}')

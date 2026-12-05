@@ -21,6 +21,6 @@
 #include <stdint.h>
 
 void Manchester_encode(const uint8_t *pIn, uint8_t *pOut, uint32_t size);
-void Manchester_decode(const uint8_t *pIn, uint8_t *pOut, uint32_t size);
+uint32_t Manchester_decode(const uint8_t *pIn, uint8_t *pOut, uint32_t size);
 
 #endif

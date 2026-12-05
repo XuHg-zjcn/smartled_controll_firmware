@@ -30,7 +30,7 @@
 #define LL_DMA_CHANNEL_RX LL_DMA_CHANNEL_2
 
 RS485_StatusType rs485_stat = RS485_On_IdleORMute;
-uint8_t buff_rx[64];     //接收缓存区
+uint8_t buff_uart_dma[512];     //收发缓存区
 volatile uint32_t buff_rxlen = 0; //接收完成时存放接收长度,缓存区内容不再使用时置0
 
 /******************************************
@@ -102,9 +102,9 @@ void RS485_Init()
   LL_DMA_SetPeriphAddress(DMA1, LL_DMA_CHANNEL_TX, LL_USART_DMA_GetRegAddr(USARTx));
   LL_DMA_EnableIT_TC(DMA1, LL_DMA_CHANNEL_TX);
 
-  LL_DMA_SetMemoryAddress(DMA1, LL_DMA_CHANNEL_RX, (uint32_t)buff_rx);
+  LL_DMA_SetMemoryAddress(DMA1, LL_DMA_CHANNEL_RX, (uint32_t)buff_uart_dma);
   LL_DMA_SetPeriphAddress(DMA1, LL_DMA_CHANNEL_RX, LL_USART_DMA_GetRegAddr(USARTx));
-  LL_DMA_SetDataLength(DMA1, LL_DMA_CHANNEL_RX, sizeof(buff_rx));
+  LL_DMA_SetDataLength(DMA1, LL_DMA_CHANNEL_RX, sizeof(buff_uart_dma));
   LL_DMA_EnableIT_TC(DMA1, LL_DMA_CHANNEL_RX);
 
   NVIC_SetPriority(DMA1_Channel1_IRQn, 1);
@@ -146,7 +146,7 @@ void USART1_IRQHandler()
     if((rs485_stat == RS485_On_Addr1) && (byte == RS485_ADDR2) && (buff_rxlen == 0)){
       rs485_stat = RS485_On_Recevice;
       LL_DMA_DisableChannel(DMA1, LL_DMA_CHANNEL_RX);
-      LL_DMA_SetDataLength(DMA1, LL_DMA_CHANNEL_RX, sizeof(buff_rx));
+      LL_DMA_SetDataLength(DMA1, LL_DMA_CHANNEL_RX, sizeof(buff_uart_dma));
       LL_DMA_EnableChannel(DMA1, LL_DMA_CHANNEL_RX);
       LL_USART_EnableDMAReq_RX(USARTx);
       LL_USART_DisableIT_RXNE(USARTx);
@@ -164,11 +164,16 @@ void USART1_IRQHandler()
     if(rs485_stat == RS485_On_Recevice) {
       LL_USART_DisableDMAReq_RX(USARTx);
       LL_DMA_DisableChannel(DMA1, LL_DMA_CHANNEL_RX);
-      buff_rxlen = sizeof(buff_rx) - LL_DMA_GetDataLength(DMA1, LL_DMA_CHANNEL_RX);
+      buff_rxlen = sizeof(buff_uart_dma) - LL_DMA_GetDataLength(DMA1, LL_DMA_CHANNEL_RX);
       rs485_stat = RS485_On_IdleORMute;
-      LL_USART_EnableIT_RXNE(USARTx);
     }
   }
+}
+
+void RS485_StartRecv()
+{
+  buff_rxlen = 0;
+  LL_USART_EnableIT_RXNE(USARTx);
 }
 
 void USART_TX_DMA_TC_Callback()
@@ -180,6 +185,7 @@ void USART_TX_DMA_TC_Callback()
 
   LL_USART_DisableDMAReq_TX(USARTx);
   rs485_stat = RS485_On_IdleORMute;
+  RS485_StartRecv();
 }
 
 void USART_RX_DMA_TC_Callback()
@@ -187,7 +193,7 @@ void USART_RX_DMA_TC_Callback()
   //接收缓存区已满
   LL_USART_DisableDMAReq_RX(USARTx);
   LL_DMA_DisableChannel(DMA1, LL_DMA_CHANNEL_RX);
-  buff_rxlen = sizeof(buff_rx);
+  buff_rxlen = sizeof(buff_uart_dma);
   rs485_stat = RS485_On_IdleORMute;
   LL_USART_RequestEnterMuteMode(USARTx);
   LL_USART_EnableIT_RXNE(USARTx);

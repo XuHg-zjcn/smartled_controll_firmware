@@ -23,7 +23,6 @@
 #include "params.h"
 #include "trigger.h"
 
-uint8_t resp_buff[MAXSIZE_RESP];
 extern uint16_t adc_isum, adc_vsum;
 extern Params_t params;
 extern trigger_status trig_stats[N_TRIGGER];
@@ -82,7 +81,6 @@ int MB_ReadInputCB_single(uint16_t addr)
   }else if(addr == 0x0011){
     return adc_vsum;
   }else if((0x0020 <= addr) && (addr < (0x0020+4*N_TRIGGER))){
-    //读出数据异常，可能是resp_buff缓冲区溢出导致trig_stats被覆盖
     return *(((uint16_t *)trig_stats) + (addr-0x0020));
   }else{
     return MB_ERR_ILL_ADDR;
@@ -91,5 +89,5 @@ int MB_ReadInputCB_single(uint16_t addr)
 
 uint32_t process_cmd(uint8_t *p, int32_t size)
 {
-  return MB_ProcessRecvWithCRC(p, size, resp_buff);
+  return MB_ProcessRecvWithCRC(p, size);
 }

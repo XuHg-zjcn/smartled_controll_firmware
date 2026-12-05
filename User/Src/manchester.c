@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  ************************************************************************/
 #include <stdint.h>
+#include "manchester.h"
 
 static const uint8_t tab_enc[16] = {
   0xaa, 0xa9, 0xa6, 0xa5,

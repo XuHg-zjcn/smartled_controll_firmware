@@ -1,3 +1,4 @@
+//TODO: 分离出单独modbus库
 #include "modbus.h"
 #include "mbcrc.h"
 #include "params.h"
@@ -7,6 +8,8 @@
 const char SaveParaMagic[8] __attribute__((aligned(4))) = "SavePara";
 const char EntryBootloaderMagic[16] __attribute__((aligned(4))) = "EntryBootloader";
 
+//TODO: 添加直接操作内存块的实现，提高性能
+//TODO: 添加自定义缓冲区大小限制
 //此处需要重载
 __weak int MB_ReadCoilCB_single(uint16_t addr)
 {
@@ -163,73 +166,71 @@ __weak int MB_WriteHoldCB(uint16_t addr, uint16_t num, const uint8_t *data)
   return WriteWords_fromsingle(addr, num, data, MB_WriteHoldCB_single);
 }
 
-int MB_ProcessRecv(const uint8_t *pIn, uint16_t size, uint8_t *pOut)
+int MB_ProcessRecv(uint8_t *p, uint16_t size)
 {
   uint16_t addr, num;
   int retval = MB_ERR_ILL_FUNC; // <0: errcode, =0 no data output, >0 byte count
   uint32_t resplen;
-  pOut[0] = pIn[0];
-  pOut[1] = pIn[1];
-  switch(pIn[1]){
+  switch(p[1]){
   case MB_READ_COILS:
-    addr = (pIn[2]<<8) | pIn[3];
-    num = (pIn[4]<<8) | pIn[5];
-    retval = MB_ReadCoilCB(addr, num, pOut+3);
+    addr = (p[2]<<8) | p[3];
+    num = (p[4]<<8) | p[5];
+    retval = MB_ReadCoilCB(addr, num, p+3);
     break;
   case MB_READ_DISC_IN:
-    addr = (pIn[2]<<8) | pIn[3];
-    num = (pIn[4]<<8) | pIn[5];
-    retval = MB_ReadDiscCB(addr, num, pOut+3);
+    addr = (p[2]<<8) | p[3];
+    num = (p[4]<<8) | p[5];
+    retval = MB_ReadDiscCB(addr, num, p+3);
     break;
   case MB_READ_RHOLD:
-    addr = (pIn[2]<<8) | pIn[3];
-    num = (pIn[4]<<8) | pIn[5];
-    retval = MB_ReadHoldCB(addr, num, pOut+3);
+    addr = (p[2]<<8) | p[3];
+    num = (p[4]<<8) | p[5];
+    retval = MB_ReadHoldCB(addr, num, p+3);
     break;
   case MB_READ_RIN:
-    addr = (pIn[2]<<8) | pIn[3];
-    num = (pIn[4]<<8) | pIn[5];
-    retval = MB_ReadInputCB(addr, num, pOut+3);
+    addr = (p[2]<<8) | p[3];
+    num = (p[4]<<8) | p[5];
+    retval = MB_ReadInputCB(addr, num, p+3);
     break;
   case MB_WRITE_COIL_SINGL:
-    addr = (pIn[2]<<8) | pIn[3];
-    if((pIn[4]==0xFF) && (pIn[5]==0x00)){
+    addr = (p[2]<<8) | p[3];
+    if((p[4]==0xFF) && (p[5]==0x00)){
        retval = MB_WriteCoilCB_single(addr, 1);
-    }else if((pIn[4]==0x00) && (pIn[5]==0x00)){
+    }else if((p[4]==0x00) && (p[5]==0x00)){
        retval = MB_WriteCoilCB_single(addr, 0);
     }else{
        retval = MB_ERR_ILL_VALUE;
     }
     break;
   case MB_WRITE_RHOLD_SINGL:
-    addr = (pIn[2]<<8) | pIn[3];
-    retval = MB_WriteHoldCB(addr, 1, pIn+4);
+    addr = (p[2]<<8) | p[3];
+    retval = MB_WriteHoldCB(addr, 1, p+4);
     break;
   case MB_WRITE_COIL_MULTI:
-    addr = (pIn[2]<<8) | pIn[3];
-    num = (pIn[4]<<8) | pIn[5];
-    if(pIn[6] != (num+7)/8){
+    addr = (p[2]<<8) | p[3];
+    num = (p[4]<<8) | p[5];
+    if(p[6] != (num+7)/8){
       retval = MB_ERR_ILL_VALUE;
     }else{
-      retval = MB_WriteCoilCB(addr, num, pIn+7);
+      retval = MB_WriteCoilCB(addr, num, p+7);
     }
     break;
   case MB_WRITE_RHOLD_MULTI:
-    addr = (pIn[2]<<8) | pIn[3];
-    num = (pIn[4]<<8) | pIn[5];
-    if(pIn[6] != num*2){
+    addr = (p[2]<<8) | p[3];
+    num = (p[4]<<8) | p[5];
+    if(p[6] != num*2){
       retval = MB_ERR_ILL_VALUE;
     }else{
-      retval = MB_WriteHoldCB(addr, num, pIn+7);
+      retval = MB_WriteHoldCB(addr, num, p+7);
     }
     break;
   case MB_ENTRY_BOOTLOADER:
-    if(memcmp(pIn+2, EntryBootloaderMagic, sizeof(EntryBootloaderMagic)) == 0){
+    if(memcmp(p+2, EntryBootloaderMagic, sizeof(EntryBootloaderMagic)) == 0){
       GoBootloader();
     }
     break;
   case MB_CUSTOM_COMMAND:
-    if(memcmp(pIn+2, SaveParaMagic, sizeof(SaveParaMagic)) == 0){
+    if(memcmp(p+2, SaveParaMagic, sizeof(SaveParaMagic)) == 0){
       Params_Write_To_Flash();
     }
     retval = 0;
@@ -238,35 +239,34 @@ int MB_ProcessRecv(const uint8_t *pIn, uint16_t size, uint8_t *pOut)
     break;
   }
   if(retval < 0){
-    pOut[1] |= 0x80;
-    pOut[2] = (-retval)&0xff;
+    p[1] |= 0x80;
+    p[2] = (-retval)&0xff;
     resplen = 3;
   }else if(retval == 0){
-    memcpy(pOut+2, pIn+2, 4);
     resplen = 2+4;
   }else if(retval > 0){
-    pOut[2] = retval;
+    p[2] = retval;
     resplen = 3+retval;
   }
   return resplen;
 }
 
-int MB_ProcessRecvWithCRC(const uint8_t *pIn, uint16_t size, uint8_t *pOut)
+int MB_ProcessRecvWithCRC(uint8_t *p, uint16_t size)
 {
   if(size <= 4){
     return 0;
   }
-  uint16_t crcrx_calc = usMBCRC16(pIn, size-2);
-  uint16_t crcrx_recv = pIn[size-2]|(pIn[size-1]<<8);
+  uint16_t crcrx_calc = usMBCRC16(p, size-2);
+  uint16_t crcrx_recv = p[size-2]|(p[size-1]<<8);
   if(crcrx_calc != crcrx_recv){
     return 0;
   }
-  int resp = MB_ProcessRecv(pIn, size-2, pOut);
+  int resp = MB_ProcessRecv(p, size-2);
   if(resp <= 0){
     return resp;
   }
-  uint16_t crctx = usMBCRC16(pOut, resp);
-  pOut[resp] = crctx&0xff;
-  pOut[resp+1] = (crctx>>8)&0xff;
+  uint16_t crctx = usMBCRC16(p, resp);
+  p[resp] = crctx&0xff;
+  p[resp+1] = (crctx>>8)&0xff;
   return resp+2;
 }
