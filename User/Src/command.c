@@ -21,10 +21,12 @@
 #include "led.h"
 #include "modbus.h"
 #include "params.h"
+#include "trigger.h"
 
 uint8_t resp_buff[MAXSIZE_RESP];
 extern uint16_t adc_isum, adc_vsum;
 extern Params_t params;
+extern trigger_status trig_stats[N_TRIGGER];
 
 int MB_ReadCoilCB_single(uint16_t addr)
 {
@@ -75,12 +77,14 @@ int MB_WriteHoldCB_single(uint16_t addr, uint16_t value)
 
 int MB_ReadInputCB_single(uint16_t addr)
 {
-  switch(addr){
-  case 0x0010:
+  if(addr == 0x0010){
     return adc_isum;
-  case 0x0011:
+  }else if(addr == 0x0011){
     return adc_vsum;
-  default:
+  }else if((0x0020 <= addr) && (addr < (0x0020+4*N_TRIGGER))){
+    //读出数据异常，可能是resp_buff缓冲区溢出导致trig_stats被覆盖
+    return *(((uint16_t *)trig_stats) + (addr-0x0020));
+  }else{
     return MB_ERR_ILL_ADDR;
   }
 }

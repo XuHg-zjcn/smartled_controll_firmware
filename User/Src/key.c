@@ -64,7 +64,7 @@ void Key_EXTI_Callback()
 			     params.trig_key.tau_turn_off); //延长自动关闭时间
       }else{
 	//灯现在没有点亮
-	Trigger_Exec(&params.trig_key); //已包含亮度缓变和自动关闭
+	Trigger_Exec(TRIG_ID_KEY); //已包含亮度缓变和自动关闭
       }
     }else{
       //长按，关灯

@@ -21,6 +21,11 @@
 #include <stdint.h>
 #include "board_config.h"
 
+#define TRIG_ID_POWERON        (0)
+#define TRIG_ID_KEY            (1)
+#define TRIG_ID_EXT1           (2)
+#define TRIG_ID_EXT2           (3)
+
 typedef struct{
   uint16_t brigress_on;
   uint16_t resved;
@@ -29,9 +34,14 @@ typedef struct{
   uint32_t tau_turn_off;
 }trigger_setting;
 
+typedef struct{
+  uint32_t count;
+  uint32_t last_ms;
+}trigger_status;
+
 void Trigger_Init();
 void Trigger_Set_PowerOff(uint32_t keep_time, uint32_t tau_turn_off);
-void Trigger_Exec(trigger_setting *p);
+void Trigger_Exec(int i);
 void Trigger_cancal_auto_off();
 void Trigger_Tick_Callback();
 

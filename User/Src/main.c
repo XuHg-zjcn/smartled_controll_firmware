@@ -37,7 +37,6 @@
 #include "command.h"
 #include "key.h"
 #include "trigger.h"
-#include "params.h"
 
 /* Private define ------------------------------------------------------------*/
 /* Private variables ---------------------------------------------------------*/
@@ -47,7 +46,6 @@ uint8_t buff_rx_decode[32];
 extern uint8_t buff_rx[64];
 extern volatile uint32_t buff_rxlen;
 extern uint8_t resp_buff[MAXSIZE_RESP];
-extern Params_t params;
 /* Private user code ---------------------------------------------------------*/
 /* Private macro -------------------------------------------------------------*/
 /* Private function prototypes -----------------------------------------------*/
@@ -73,9 +71,7 @@ int main(void)
   LED_SetOutputEnable(LED_MAIN, 1);
   LED_SetOutputCompare(LED_MAIN, 0);
   Trigger_Init();
-  if(params.trig_poweron.brigress_on != 0){
-    Trigger_Exec(&params.trig_poweron);
-  }
+  Trigger_Exec(TRIG_ID_POWERON);
   uint32_t i=0;
   while (1)
   {
@@ -88,6 +84,7 @@ int main(void)
     Manchester_decode(buff_rx+1, buff_rx_decode+1, rxlen/2);
     buff_rxlen = 0; //接收缓存区的内容不再使用了，可以接收新数据了
     buff_rx_decode[0] = RS485_ADDR;
+    //TODO: 修复缓冲区溢出问题，此modbus实现的响应ADU长度按标准限制最大为256字节，而resp_buff仅32字节
     uint32_t resp_len_ = process_cmd(buff_rx_decode, rxlen/2+1);
     if(resp_len_ > 0){
       Manchester_encode(resp_buff, buff_tx_encode, resp_len_);

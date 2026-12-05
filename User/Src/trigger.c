@@ -28,6 +28,7 @@
 extern Params_t params;
 uint32_t auto_off_tick = 0;
 uint32_t auto_off_tau;
+trigger_status trig_stats[N_TRIGGER];
 
 
 void Trigger_Init()
@@ -63,8 +64,25 @@ void Trigger_Set_PowerOff(uint32_t keep_time, uint32_t tau_turn_off)
   }
 }
 
-void Trigger_Exec(trigger_setting *p)
+void Trigger_Exec(int i)
 {
+  if((params.trig_en_bitmap & (1<<i)) == 0){
+    return;
+  }
+  trigger_setting *p;
+  switch(i){
+  case TRIG_ID_POWERON:
+    p = &params.trig_poweron;
+    break;
+  case TRIG_ID_KEY:
+    p = &params.trig_key;
+    break;
+  default:
+    p = &params.trig_ext;
+    break;
+  }
+  trig_stats[i].count++;
+  trig_stats[i].last_ms = HAL_GetTick();
   if(!LED_GetOutputEnable(LED_MAIN)){
     LED_SetOutputEnable(LED_MAIN, 1);
   }

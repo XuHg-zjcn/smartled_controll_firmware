@@ -95,7 +95,8 @@
 /******************/
 /*    触发相关    */
 /******************/
-#define N_TRIGGER 2
+#define N_EXT_TRIGGER         (2)
+#define N_TRIGGER             (N_EXT_TRIGGER+2)
 
 #define TRIG1_GPIO_PORT       GPIOF
 #define TRIG1_LL_GPIO_PIN     LL_GPIO_PIN_0
